@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>庐山研学科普平台</title>
+  <link rel="preconnect" href="https://fonts.googleapis.cn" />
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin />
+  <link href="https://fonts.googleapis.cn/css2?family=Noto+Serif+SC:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Work+Sans:wght@400;500&family=Ma+Shan+Zheng&family=ZCOOL+XiaoWei&family=Long+Cang&family=Liu+Jian+Mao+Cao&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <script src="js/bgm-manager.js"></script>
+  <style>
+    /* ==================== 全局样式 ==================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      height: 100%;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100%;
+      min-height: 100dvh;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #1a1a1a;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* 滚动容器 - 启用 scroll-snap */
+    .scroll-container {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* 所有页面通用样式 */
+    .snap-section {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .hero-section {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-image: url('assets/storyline/ui/背景图1.png');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      overflow: hidden;
+      scroll-snap-align: start;
+    }
+
+    /* 遮罩层，确保文字可读性 */
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.3) 0%,
+        rgba(0, 0, 0, 0.2) 40%,
+        rgba(0, 0, 0, 0.3) 100%
+      );
+      z-index: 1;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 0 2rem;
+      animation: fadeInUp 1.5s ease-out;
+    }
+
+    /* 主标题 */
+    .hero-title {
+      font-family: "Noto Serif SC", "STXingkai", "华文行楷", "KaiTi", "楷体", serif;
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      font-weight: 600;
+      color: #ffffff;
+      text-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.5),
+        0 2px 4px rgba(0, 0, 0, 0.3),
+        0 0 40px rgba(0, 0, 0, 0.2);
+      letter-spacing: 0.15em;
+      line-height: 1.3;
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeInUp 1.2s ease-out 0.3s forwards;
+    }
+
+    /* 副标题 */
+    .hero-subtitle {
+      font-family: "Noto Serif SC", "STSong", "华文宋体", serif;
+      font-size: clamp(1rem, 2vw, 1.5rem);
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.95);
+      text-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.4),
+        0 1px 3px rgba(0, 0, 0, 0.3);
+      letter-spacing: 0.2em;
+      line-height: 1.6;
+      opacity: 0;
+      animation: fadeInUp 1.2s ease-out 0.6s forwards;
+    }
+
+    /* 滚动提示 */
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 3rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      text-align: center;
+      opacity: 0;
+      animation: fadeInUp 1.2s ease-out 1s forwards;
+    }
+
+    .hero-scroll-text {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(0.85rem, 1.2vw, 1rem);
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.15em;
+      margin-bottom: 0.75rem;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .hero-scroll-icon {
+      width: 28px;
+      height: 48px;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 14px;
+      margin: 0 auto;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .hero-scroll-icon::before {
+      content: '';
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 3px;
+      animation: scrollDown 2s ease-in-out infinite;
+    }
+
+    /* 动画定义 */
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes scrollDown {
+      0% {
+        opacity: 1;
+        top: 8px;
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        top: 28px;
+      }
+    }
+
+    /* 响应式优化 */
+    @media (max-width: 768px) {
+      .hero-content {
+        padding: 0 1.5rem;
+      }
+      .hero-title {
+        margin-bottom: 1.25rem;
+      }
+      .hero-scroll-hint {
+        bottom: 2rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .hero-content {
+        padding: 0 1rem;
+      }
+      .hero-title {
+        margin-bottom: 1rem;
+        letter-spacing: 0.1em;
+      }
+      .hero-subtitle {
+        letter-spacing: 0.15em;
+      }
+      .hero-scroll-hint {
+        bottom: 1.5rem;
+      }
+      .hero-scroll-icon {
+        width: 24px;
+        height: 40px;
+      }
+      .hero-scroll-icon::before {
+        width: 4px;
+        height: 8px;
+      }
+    }
+    :root {
+      --page1-frame-w: 1440;
+      --page1-frame-h: 1024;
+      --page1-left-w: 1015;
+      --page1-right-w: 425;
+      --page1-collage-w: 774;
+      --page1-collage-h: 700;
+    }
+
+    .page1-section {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      background-image: url('assets/storyline/ui/背景图9.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      overflow: hidden;
+      position: relative;
+      scroll-snap-align: start;
+    }
+
+    .page1 {
+      display: grid;
+      grid-template-columns: minmax(0, 1015fr) minmax(0, 425fr);
+      grid-template-rows: 1fr;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 100vw;
+      background: transparent;
+    }
+
+    .page1-stage-left {
+      position: relative;
+      background: transparent;
+      height: 100vh;
+      height: 100dvh;
+      overflow: visible;
+    }
+
+    .page1-stage-right {
+      position: relative;
+      background: transparent;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .page1-collage-wrap {
+      position: absolute;
+      left: calc(97 / var(--page1-left-w) * 100%);
+      top: calc(152 / var(--page1-frame-h) * 100%);
+      width: calc(var(--page1-collage-w) / var(--page1-left-w) * 100%);
+      height: calc(var(--page1-collage-h) / var(--page1-frame-h) * 100%);
+    }
+
+    .page1-collage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .page1-collage img {
+      position: absolute;
+      display: block;
+      object-fit: cover;
+    }
+
+    .page1-img-baodai {
+      left: calc(79 / var(--page1-collage-w) * 100%);
+      top: calc(440 / var(--page1-collage-h) * 100%);
+      width: calc(148.17 / var(--page1-collage-w) * 100%);
+      height: calc(159.74 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-xiangfu {
+      left: calc(261 / var(--page1-collage-w) * 100%);
+      top: calc(440 / var(--page1-collage-h) * 100%);
+      width: calc(179 / var(--page1-collage-w) * 100%);
+      height: calc(260 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-guifang {
+      left: 0;
+      top: calc(196 / var(--page1-collage-h) * 100%);
+      width: calc(159 / var(--page1-collage-w) * 100%);
+      height: calc(211 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-huanyongning {
+      left: calc(180 / var(--page1-collage-w) * 100%);
+      top: calc(157 / var(--page1-collage-h) * 100%);
+      width: calc(260 / var(--page1-collage-w) * 100%);
+      height: calc(250 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-changhong {
+      left: calc(474 / var(--page1-collage-w) * 100%);
+      top: calc(503 / var(--page1-collage-h) * 100%);
+      width: calc(300 / var(--page1-collage-w) * 100%);
+      height: calc(197 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-guangji {
+      left: calc(474 / var(--page1-collage-w) * 100%);
+      top: calc(188 / var(--page1-collage-h) * 100%);
+      width: calc(225 / var(--page1-collage-w) * 100%);
+      height: calc(296 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-huanyongning2 {
+      left: calc(474 / var(--page1-collage-w) * 100%);
+      top: 0;
+      width: calc(238 / var(--page1-collage-w) * 100%);
+      height: calc(169 / var(--page1-collage-h) * 100%);
+    }
+
+    .page1-img-seal1 {
+      object-fit: contain;
+      left: calc(383 / var(--page1-collage-w) * 100%);
+      top: calc(70 / var(--page1-collage-h) * 100%);
+      width: calc(60 / var(--page1-collage-w) * 100%);
+      height: calc(60 / var(--page1-collage-h) * 100%);   
+    }
+
+    .page1-right-strip-text {
+      position: absolute;
+      left: 0;
+      top: calc(52 / var(--page1-frame-h) * 100%);
+      width: 100%;
+      height: calc(620 / var(--page1-frame-h) * 100%);
+      max-height: 620px;
+      display: flex;
+      flex-direction: row;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: clamp(1rem, 4vw, 60px);
+      padding-right: clamp(1rem, 4vw, 57px);
+      padding-left: clamp(0.5rem, 2vw, 1rem);
+      box-sizing: border-box;
+    }
+
+    .page1-title-vertical {
+      flex: 0 0 auto;
+      width: min(109px, 24vw);
+      height: 100%;
+      max-height: 620px;
+      font-weight: 400;
+      font-size: clamp(2.5rem, 8vw, 128px);
+      line-height: 1.173;
+      color: #000000;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      font-family: "Work Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .page1-desc {
+      flex: 0 1 auto;
+      max-width: min(340px, 42vw);
+      height: 100%;
+      max-height: 620px;
+      margin: 0;
+      font-weight: 400;
+      font-size: clamp(0.75rem, 1.6vw, 20px);
+      line-height: 1.55;
+      letter-spacing: 0.12em;
+      color: #000000;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      text-align: start;
+      column-count: 1;
+      column-gap: 20px;
+      column-fill: auto;
+      overflow: hidden;
+      font-family: "Work Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    .page1-img-seal2 {
+      position: absolute;
+      left: calc((1066 - 1015) / var(--page1-right-w) * 100%);
+      top: calc(885 / var(--page1-frame-h) * 100%);
+      width: calc(50 / var(--page1-right-w) * 100%);
+      max-width: 50px;
+      height: auto;
+      aspect-ratio: 50 / 76;
+      object-fit: cover;
+      display: block;
+    }
+
+    @media (max-width: 1100px) {
+      .page1 {
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 32vw, 380px);
+      }
+      .page1-title-vertical {
+        font-size: clamp(2rem, 6vw, 5rem);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .page1 {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .page1-stage-left {
+        min-height: 0;
+        width: 100%;
+        aspect-ratio: 1015 / 1024;
+        max-height: 78vh;
+      }
+      .page1-stage-right {
+        min-height: auto;
+        flex: 1;
+        padding-bottom: 2rem;
+      }
+      .page1-collage-wrap {
+        left: calc(97 / var(--page1-left-w) * 100%);
+        top: calc(152 / var(--page1-frame-h) * 100%);
+        height: calc(var(--page1-collage-h) / var(--page1-frame-h) * 100%);
+      }
+      .page1-right-strip-text {
+        position: relative;
+        top: auto;
+        left: auto;
+        height: auto;
+        max-height: none;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1.25rem 1rem 2rem;
+        gap: 1.25rem;
+      }
+      .page1-title-vertical {
+        writing-mode: horizontal-tb;
+        text-orientation: mixed;
+        width: 100%;
+        height: auto;
+        max-height: none;
+        font-size: clamp(2rem, 8vw, 3rem);
+        letter-spacing: 0.2em;
+      }
+      .page1-desc {
+        writing-mode: horizontal-tb;
+        text-orientation: mixed;
+        max-width: 100%;
+        height: auto;
+        max-height: none;
+        column-count: 1;
+        letter-spacing: 0.05em;
+        line-height: 1.75;
+      }
+      .page1-img-seal2 {
+        position: relative;
+        left: auto;
+        top: auto;
+        margin: 0 1rem 1rem;
+        max-width: 50px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .page1-stage-left {
+        max-height: 65vh;
+        aspect-ratio: 4 / 3;
+      }
+    }
+    :root {
+      --design-main-w: 1172;
+      --design-h: 1024;
+
+      --bg-dark: #1a1a1a;
+      --bg-sidebar: rgba(255, 255, 255, 0.95);
+      --bg-content: #f8f7f3;
+      --bg-panel: rgba(252, 249, 245, 0.95);
+      --bg-layer: #e8e6e1;
+      --bg-map: #f0eee9;
+
+      --primary-red: #b8475c;
+      --primary-red-dark: #9a3a4a;
+      --primary-red-light: #d47a8a;
+
+      --accent-gold: #c9a66b;
+      --accent-gold-dark: #a8864d;
+      --accent-teal: #5a8a8a;
+      --accent-blue: #6b8ca8;
+
+      --text-primary: #2c2926;
+      --text-secondary: #5a5652;
+      --text-tertiary: #7a7672;
+      --text-muted: #9a9692;
+
+      --border-color: rgba(44, 41, 38, 0.12);
+      --border-color-light: rgba(44, 41, 38, 0.08);
+
+      --shadow-sm: 0 2px 8px rgba(44, 41, 38, 0.08);
+      --shadow-md: 0 4px 16px rgba(44, 41, 38, 0.12);
+      --shadow-lg: 0 8px 24px rgba(44, 41, 38, 0.16);
+      --shadow-float: 0 12px 32px rgba(44, 41, 38, 0.2);
+
+      --spacing-xs: 0.5rem;
+      --spacing-sm: 0.75rem;
+      --spacing-md: 1rem;
+      --spacing-lg: 1.5rem;
+      --spacing-xl: 2rem;
+    }
+
+    .page2-section {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      background: transparent;
+      position: relative;
+      scroll-snap-align: start;
+    }
+
+    #page2 {
+      background-image: url('assets/storyline/ui/背景图2.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    #page3 {
+      background-image: url('assets/storyline/ui/背景图3.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    #page4 {
+      background-image: url('assets/storyline/ui/背景图4.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    #page5 {
+      background-image: url('assets/storyline/ui/背景图5.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    #page6 {
+      background-image: url('assets/storyline/ui/背景图6.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    #page7 {
+      background-image: url('assets/storyline/ui/背景图7.png') !important;
+      background-size: cover !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+    }
+
+    .page2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(280px, 20vw, 320px);
+      grid-template-rows: 1fr;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      max-width: 100vw;
+      background: transparent;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.3);
+      position: relative;
+    }
+
+    #page2 .page2,
+    #page3 .page2,
+    #page4 .page2,
+    #page5 .page2,
+    #page6 .page2,
+    #page7 .page2 {
+      background: transparent !important;
+    }
+
+    .page2-stage-main {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: visible;
+      background: transparent;
+      z-index: 10;
+    }
+
+    .page2-layer-left-tint {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, rgba(232, 230, 225, 0.15) 0%, rgba(248, 247, 243, 0.12) 100%);
+      z-index: 1;
+    }
+
+    .page2-layer-bg1 {
+      position: absolute;
+      left: calc(21 / var(--design-main-w) * 100%);
+      top: calc(45.26 / var(--design-h) * 100%);
+      width: calc(733.68 / var(--design-main-w) * 100%);
+      height: calc(919.9 / var(--design-h) * 100%);
+      z-index: 2;
+      border-radius: 4px;
+      overflow: hidden;
+      transform: rotate(4.97deg);
+      transform-origin: center center;
+      box-shadow: var(--shadow-lg);
+      background: var(--bg-layer);
+    }
+
+    .page2-layer-bg1 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(0.95) brightness(1.05);
+    }
+
+    /* 地图层 - 优化 */
+    .page2-layer-map {
+      position: absolute;
+      left: calc(55 / var(--design-main-w) * 100%);
+      top: calc(78.68 / var(--design-h) * 100%);
+      width: calc(656 / var(--design-main-w) * 100%);
+      height: calc(853.85 / var(--design-h) * 100%);
+      background: var(--bg-map);
+      z-index: 3;
+      border-radius: 6px;
+      overflow: hidden;
+      transform: rotate(5.47deg);
+      transform-origin: center center;
+      box-shadow: var(--shadow-lg), inset 0 0 20px rgba(0, 0, 0, 0.05);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .page2-layer-map #page2-map,
+    .page2-layer-map #page3-map,
+    .page2-layer-map #page4-map,
+    .page2-layer-map #page5-map,
+    .page2-layer-map #page6-map,
+    .page2-layer-map #page7-map {
+      width: 100%;
+      height: 100%;
+      filter: saturate(90%) contrast(95%);
+    }
+
+    .page2-layer-map .leaflet-container {
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-map);
+    }
+
+    /* 标记点 - 优化 */
+    .page2-custom-marker-container {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    .page2-custom-marker {
+      background: var(--primary-red);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 3px 12px rgba(184, 71, 92, 0.4);
+      cursor: pointer;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      pointer-events: auto !important;
+    }
+
+    .page2-custom-marker::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--primary-red);
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .page2-custom-marker:hover {
+      transform: scale(1.45);
+      background: var(--accent-gold);
+      box-shadow: 0 6px 20px rgba(201, 166, 107, 0.5);
+    }
+
+    .page2-custom-marker:hover::after {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .page2-custom-marker.active {
+      width: 32px;
+      height: 32px;
+      border-width: 4px;
+      background: var(--accent-gold);
+      transform: scale(1.45);
+      box-shadow:
+        0 8px 24px rgba(201, 166, 107, 0.6),
+        0 4px 12px rgba(184, 71, 92, 0.4),
+        inset 0 2px 4px rgba(255, 255, 255, 0.3);
+    }
+
+    .page2-custom-marker.active::after {
+      opacity: 1;
+      transform: scale(1.1);
+    }
+
+    .page2-pulse-container {
+      background: transparent !important;
+      border: none !important;
+      pointer-events: none;
+    }
+
+    .page2-pulse-effect {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .page2-pulse-effect::before,
+    .page2-pulse-effect::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: var(--accent-gold);
+    }
+
+    .page2-pulse-effect::before {
+      width: 32px;
+      height: 32px;
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      animation-delay: 0.3s;
+    }
+
+    .page2-pulse-effect::after {
+      width: 32px;
+      height: 32px;
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      animation-delay: 0.6s;
+    }
+
+    @keyframes pulse-ring {
+      0% {
+        width: 32px;
+        height: 32px;
+        opacity: 1;
+      }
+      100% {
+        width: 80px;
+        height: 80px;
+        opacity: 0;
+      }
+    }
+
+    /* 弹出窗 - 优化 */
+    .page2-leaflet-popup-content-wrapper {
+      background: var(--bg-panel);
+      border-radius: 8px;
+      box-shadow: var(--shadow-float);
+      border: 1px solid var(--border-color-light);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.2s ease;
+    }
+
+    .page2-leaflet-popup {
+      opacity: 0;
+      animation: fadeIn 0.2s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(5px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .page2-custom-tooltip {
+      background: var(--bg-panel) !important;
+      border: 1px solid var(--border-color-light) !important;
+      border-radius: 8px !important;
+      box-shadow: var(--shadow-float) !important;
+      padding: 0.8rem 1rem !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .page2-custom-tooltip strong {
+      display: block;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--primary-red);
+      margin-bottom: 0.2rem;
+      font-family: "Noto Serif SC", serif;
+    }
+
+    .page2-custom-tooltip small {
+      color: var(--text-tertiary);
+      font-size: 0.85rem;
+      display: block;
+      margin-top: 0.2rem;
+    }
+
+    .leaflet-tooltip-left:before,
+    .leaflet-tooltip-right:before {
+      border-left-color: var(--bg-panel) !important;
+    }
+
+    .leaflet-tooltip-top:before,
+    .leaflet-tooltip-bottom:before {
+      border-top-color: var(--bg-panel) !important;
+    }
+
+    .page2-leaflet-popup-content {
+      font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text-primary);
+      margin: 1rem;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .page2-leaflet-popup-content strong {
+      display: block;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--primary-red);
+      margin-bottom: 0.25rem;
+      font-family: "Noto Serif SC", serif;
+    }
+
+    .page2-leaflet-popup-content small {
+      color: var(--text-tertiary);
+      font-size: 0.85rem;
+      margin-top: 0.25rem;
+      display: block;
+    }
+
+    .page2-leaflet-popup-tip {
+      background: var(--bg-panel);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* ========== 文字信息面板（外观完全同 photo-2） ========== */
+    .page2-bg3-panel-stack {
+      position: absolute;
+      left: calc(895 / var(--design-main-w) * 100%);
+      top: calc(217 / var(--design-h) * 100%);
+      width: calc(302 / var(--design-main-w) * 100%);
+      height: calc(215.93 / var(--design-h) * 100%);
+      z-index: 21;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      transform: rotate(7.02deg);
+      transform-origin: center center;
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(6px);
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: default;
+    }
+
+    .page2-bg3-panel-stack:hover {
+      box-shadow: 0 20px 60px rgba(201, 166, 107, 0.5), 0 10px 30px rgba(0, 0, 0, 0.3);
+      border-color: rgba(201, 166, 107, 0.9);
+      z-index: 31;
+    }
+
+    .panel-text-content {
+      width: 100%;
+      height: 100%;
+      padding: 1rem;
+      overflow-y: auto;
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(0.75rem, 1vw, 0.9rem);
+      line-height: 1.7;
+      color: var(--text-secondary);
+      text-align: justify;
+      word-break: break-word;
+      scrollbar-width: thin;
+      scrollbar-color: #d4a574 rgba(212, 165, 116, 0.15);
+    }
+
+    .panel-text-content::-webkit-scrollbar {
+      width: 6px;
+    }
+    .panel-text-content::-webkit-scrollbar-track {
+      background: rgba(212, 165, 116, 0.1);
+      border-radius: 3px;
+    }
+    .panel-text-content::-webkit-scrollbar-thumb {
+      background: #c9a66b;
+      border-radius: 3px;
+    }
+
+    /* 照片层 - 优化 */
+    .page2-layer-photo-1 {
+      position: absolute;
+      left: calc(744.73 / var(--design-main-w) * 100%);
+      top: calc(27.78 / var(--design-h) * 100%);
+      width: calc(340.54 / var(--design-main-w) * 100%);
+      height: calc(236.44 / var(--design-h) * 100%);
+      z-index: 20;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      transform: rotate(-6.41deg);
+      transform-origin: center center;
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .page2-layer-photo-1:hover {
+      box-shadow: 0 20px 60px rgba(201, 166, 107, 0.5), 0 10px 30px rgba(0, 0, 0, 0.3);
+      border-color: rgba(201, 166, 107, 0.9);
+      z-index: 30;
+    }
+
+    .page2-layer-photo-1 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .page2-layer-photo-1:hover img {
+      transform: scale(1.12);
+    }
+
+    .page2-layer-photo-2 {
+      position: absolute;
+      left: calc(895 / var(--design-main-w) * 100%);
+      top: calc(217 / var(--design-h) * 100%);
+      width: calc(302 / var(--design-main-w) * 100%);
+      height: calc(215.93 / var(--design-h) * 100%);
+      z-index: 21;
+      border-radius: 6px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      transform: rotate(7.02deg);
+      transform-origin: center center;
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .page2-layer-photo-2:hover {
+      box-shadow: 0 20px 60px rgba(201, 166, 107, 0.5), 0 10px 30px rgba(0, 0, 0, 0.3);
+      border-color: rgba(201, 166, 107, 0.9);
+      z-index: 31;
+    }
+
+    .page2-layer-photo-2 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .page2-layer-photo-2:hover img {
+      transform: scale(1.12);
+    }
+
+    /* 全屏图片查看器 - 古风设计 */
+    .image-fullscreen-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(44, 26, 16, 0.92);
+      z-index: 9999;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      cursor: zoom-out;
+      backdrop-filter: blur(8px);
+    }
+
+    .image-fullscreen-overlay.active {
+      display: flex;
+      opacity: 1;
+    }
+
+    .image-fullscreen-overlay::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      border: 2px solid rgba(201, 166, 107, 0.3);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .image-fullscreen-overlay.active::before {
+      opacity: 1;
+    }
+
+    .image-fullscreen-overlay img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(201, 166, 107, 0.3);
+      transform: scale(0.9);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .image-fullscreen-overlay.active img {
+      transform: scale(1);
+    }
+
+    .fullscreen-close-btn {
+      position: absolute;
+      top: 25px;
+      right: 25px;
+      width: 56px;
+      height: 56px;
+      background: rgba(201, 166, 107, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      color: white;
+      font-size: 32px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Noto Serif SC', serif;
+      font-weight: 300;
+      box-shadow: 0 8px 24px rgba(201, 166, 107, 0.4);
+      backdrop-filter: blur(10px);
+    }
+
+    .fullscreen-close-btn:hover {
+      background: rgba(201, 166, 107, 1);
+      border-color: rgba(255, 255, 255, 0.9);
+      transform: rotate(90deg) scale(1.1);
+      box-shadow: 0 12px 32px rgba(201, 166, 107, 0.6);
+    }
+
+    .fullscreen-hint {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(201, 166, 107, 0.7);
+      font-size: 13px;
+      letter-spacing: 4px;
+      pointer-events: none;
+      font-family: 'Noto Serif SC', serif;
+      font-weight: 400;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    /* ==================== 毛笔字效果样式 ==================== */
+    .calligraphy-text {
+      font-family: "华文行楷", "STXingkai", "Xingkai SC", "长仿宋", "STFangsong", "FangSong", "仿宋", "Long Cang", "Liu Jian Mao Cao", "Ma Shan Zheng", serif;
+      letter-spacing: 0.08em;
+      line-height: 1.3;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .calligraphy-text::before {
+      content: attr(data-text);
+      position: absolute;
+      left: 2px;
+      top: 1px;
+      color: transparent;
+      text-shadow:
+        1px 0 1px rgba(0, 0, 0, 0.1),
+        -1px 0 1px rgba(0, 0, 0, 0.1),
+        0 1px 1px rgba(0, 0, 0, 0.1),
+        0 -1px 1px rgba(0, 0, 0, 0.1);
+      z-index: -1;
+    }
+
+    .calligraphy-text::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      background: inherit;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: url(#brush-effect);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .page2-title-bridge {
+      position: relative;
+      z-index: 1;
+    }
+
+    .page2-title-bridge::before {
+      content: attr(data-text, '');
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      background: inherit;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: url(#brush-effect);
+      z-index: -1;
+    }
+
+    .page2-layer-intro-mask {
+      position: absolute;
+      left: calc(754.06 / var(--design-main-w) * 100%);
+      top: calc(377.83 / var(--design-h) * 100%);
+      width: calc(366.13 / var(--design-main-w) * 100%);
+      height: calc(253.17 / var(--design-h) * 100%);
+      background: linear-gradient(145deg, rgba(248, 245, 240, 0.85) 0%, rgba(232, 225, 218, 0.80) 50%, rgba(216, 209, 202, 0.75) 100%);
+      z-index: 25;
+      border-radius: 12px;
+      transform: rotate(-7.08deg);
+      transform-origin: center center;
+      box-shadow:
+        0 8px 32px rgba(44, 41, 38, 0.15),
+        0 4px 16px rgba(44, 41, 38, 0.1),
+        inset 0 1px 3px rgba(255, 255, 255, 0.6),
+        inset 0 -1px 3px rgba(0, 0, 0, 0.05);
+      border: 2px solid rgba(201, 166, 107, 0.4);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 1.5rem;
+      box-sizing: border-box;
+      text-align: center;
+    }
+
+    .page2-layer-intro-mask .page2-intro-title {
+      font-family: "华文行楷", "STXingkai", "Xingkai SC", "长仿宋", "STFangsong", "FangSong", "仿宋", "Long Cang", "Liu Jian Mao Cao", "Ma Shan Zheng", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", serif;
+      font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+      font-weight: 400;
+      color: #c9a66b;
+      margin-bottom: 0.75rem;
+      line-height: 1.5;
+      letter-spacing: 0.08em;
+      text-shadow:
+        1px 1px 3px rgba(0, 0, 0, 0.4),
+        0 0 6px rgba(201, 166, 107, 0.3);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page2-layer-intro-mask .page2-intro-content {
+      font-family: "Noto Serif SC", "STSong", "SimSun", "宋体", serif;
+      font-size: clamp(0.8rem, 1.1vw, 0.95rem);
+      color: var(--text-secondary);
+      line-height: 1.75;
+      text-align: justify;
+      hyphens: auto;
+      height: 18vh;
+      max-height: 18vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-right: 8px;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      box-sizing: border-box;
+    }
+
+    .page2-layer-intro-mask .page2-intro-content::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .page2-layer-intro-mask .page2-intro-content::-webkit-scrollbar-track {
+      background: rgba(212, 165, 116, 0.15);
+      border-radius: 4px;
+    }
+
+    .page2-layer-intro-mask .page2-intro-content::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #d4a574, #c9966b);
+      border-radius: 4px;
+      border: 1px solid rgba(212, 165, 116, 0.3);
+    }
+
+    .page2-layer-intro-mask .page2-intro-content::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #e4b584, #d9a67b);
+    }
+
+    .page2-layer-intro-mask .page2-intro-content::-webkit-scrollbar-thumb:active {
+      background: linear-gradient(180deg, #c49564, #b9865b);
+    }
+
+    .page2-layer-intro-mask .page2-intro-content {
+      scrollbar-width: thin;
+      scrollbar-color: #d4a574 rgba(212, 165, 116, 0.15);
+    }
+
+    /* 侧边栏 - 大幅优化 */
+    .page2-sidebar {
+      position: relative;
+      z-index: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      height: 100vh;
+      height: 100dvh;
+      padding: var(--spacing-xl) var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+      padding-top: var(--spacing-lg);
+      background: var(--bg-sidebar);
+      border-left: 1px solid var(--border-color-light);
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.05);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    .page2-sidebar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(to right, var(--primary-red) 0%, var(--accent-gold) 100%);
+    }
+
+    .page2-title-bridge {
+      font-family: "华文行楷", "STXingkai", "Xingkai SC", "长仿宋", "STFangsong", "FangSong", "仿宋", "Long Cang", "Liu Jian Mao Cao", "Ma Shan Zheng", "STKaiti", "KaiTi", "楷体", "Noto Serif SC", serif;
+      font-size: clamp(2.2rem, 3.5vw, 2.8rem);
+      line-height: 1.3;
+      font-weight: 400;
+      color: #c9a66b;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.08em;
+      text-shadow:
+        2px 2px 4px rgba(0, 0, 0, 0.5),
+        0 0 8px rgba(201, 166, 107, 0.4),
+        0 0 16px rgba(201, 166, 107, 0.2);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .page2-line-accent {
+      width: min(100%, 120px);
+      height: 3px;
+      background: linear-gradient(to right, var(--primary-red) 0%, var(--accent-gold) 100%);
+      margin-bottom: var(--spacing-lg);
+      border-radius: 2px;
+    }
+
+    .page2-desc-bridge {
+      flex: 0 1 auto;
+      font-family: "Noto Serif SC", "STSong", "SimSun", "宋体", serif;
+      font-size: clamp(1.05rem, 1.5vw, 1.2rem);
+      line-height: 1.8;
+      font-weight: 400;
+      color: var(--text-secondary);
+      overflow-y: auto;
+      overflow-x: hidden;
+      white-space: pre-line;
+      padding-right: var(--spacing-md);
+      padding-bottom: var(--spacing-sm);
+      text-align: justify;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: #d4a574 rgba(212, 165, 116, 0.15);
+    }
+
+    .page2-desc-bridge::-webkit-scrollbar {
+      width: 10px;
+    }
+
+    .page2-desc-bridge::-webkit-scrollbar-track {
+      background: rgba(212, 165, 116, 0.15);
+      border-radius: 5px;
+      margin: 4px 0;
+    }
+
+    .page2-desc-bridge::-webkit-scrollbar-thumb {
+      background: linear-gradient(to bottom, #b8475c 0%, #d4a574 50%, #b8475c 100%);
+      border-radius: 5px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      background-clip: padding-box;
+      min-height: 30px;
+    }
+
+    .page2-desc-bridge::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(to bottom, #b8475c 0%, #e8c9a0 50%, #b8475c 100%);
+      border-color: rgba(255, 255, 255, 0.4);
+    }
+
+    .page2-desc-bridge::-webkit-scrollbar-thumb:active {
+      background: #b8475c;
+    }
+
+    /* 响应式优化 */
+    @media (max-width: 1280px) {
+      .page2 {
+        grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 320px);
+      }
+      .page2-sidebar {
+        padding: var(--spacing-lg) var(--spacing-md);
+      }
+    }
+
+    @media (max-width: 900px) {
+      .page2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .page2-stage-main {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 1172 / 1024;
+        max-height: min(72vh, 900px);
+        margin: 0 auto;
+      }
+      .page2-sidebar {
+        min-height: 0;
+        border-left: none;
+        border-top: 1px solid var(--border-color-light);
+        flex: 1;
+        padding: var(--spacing-lg) var(--spacing-md);
+        box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.05);
+      }
+      .page2-sidebar::before {
+        left: 0;
+        right: 0;
+        top: 0;
+        width: 100%;
+        height: 3px;
+      }
+      .page2-desc-bridge {
+        height: 18vh;
+        max-height: 18vh;
+        text-align: left;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page2-stage-main {
+        max-height: 68vh;
+      }
+      .page2-title-bridge {
+        font-size: 1.5rem;
+      }
+      .page2-desc-bridge {
+        font-size: 0.95rem;
+        line-height: 1.65;
+      }
+      .page2-sidebar {
+        padding: var(--spacing-md);
+      }
+    }
+
+    /* ==================== 向下箭头样式 ==================== */
+    .scroll-arrow {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0.9;
+      transition: all 0.3s ease;
+    }
+
+    .scroll-arrow:hover {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    .scroll-arrow-text {
+      font-family: "Noto Serif SC", serif;
+      font-size: clamp(0.75rem, 1vw, 0.85rem);
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.15em;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .scroll-arrow-icon {
+      width: 32px;
+      height: 32px;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .scroll-arrow-icon::before {
+      content: '↓';
+      font-size: 1.2rem;
+      color: rgba(255, 255, 255, 0.8);
+      animation: arrowBounce 1.5s ease-in-out infinite;
+    }
+
+    .scroll-arrow-icon.up::before {
+      content: '↑';
+    }
+
+    @keyframes arrowBounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(4px);
+      }
+    }
+
+    /* 深色背景页面的箭头样式 */
+    .dark-theme-arrow .scroll-arrow-text,
+    .dark-theme-arrow .scroll-arrow-icon::before {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .dark-theme-arrow .scroll-arrow-icon {
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* 浅色背景页面的箭头样式 */
+    .light-theme-arrow .scroll-arrow-text,
+    .light-theme-arrow .scroll-arrow-icon::before {
+      color: rgba(44, 41, 38, 0.8);
+    }
+
+    .light-theme-arrow .scroll-arrow-icon {
+      border-color: rgba(44, 41, 38, 0.4);
+    }
+  </style>
+
+  <!-- 毛笔字效果增强脚本 -->
+  <script>
+    (function() {
+      function createBrushEffectFilter() {
+        const svgNS = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(svgNS, "svg");
+        svg.style.position = "absolute";
+        svg.style.width = "0";
+        svg.style.height = "0";
+        const defs = document.createElementNS(svgNS, "defs");
+        svg.appendChild(defs);
+        const filter = document.createElementNS(svgNS, "filter");
+        filter.setAttribute("id", "brush-effect");
+        filter.setAttribute("x", "-20%");
+        filter.setAttribute("y", "-20%");
+        filter.setAttribute("width", "140%");
+        filter.setAttribute("height", "140%");
+        const turbulence = document.createElementNS(svgNS, "feTurbulence");
+        turbulence.setAttribute("type", "fractalNoise");
+        turbulence.setAttribute("baseFrequency", "0.04");
+        turbulence.setAttribute("numOctaves", "5");
+        turbulence.setAttribute("result", "noise");
+        const displacementMap = document.createElementNS(svgNS, "feDisplacementMap");
+        displacementMap.setAttribute("in", "SourceGraphic");
+        displacementMap.setAttribute("in2", "noise");
+        displacementMap.setAttribute("scale", "1.5");
+        displacementMap.setAttribute("xChannelSelector", "R");
+        displacementMap.setAttribute("yChannelSelector", "G");
+        filter.appendChild(turbulence);
+        filter.appendChild(displacementMap);
+        defs.appendChild(filter);
+        document.body.appendChild(svg);
+      }
+
+      function isFontAvailable(fontFamily) {
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        const text = 'abcdefghijklmnopqrstuvwxyz';
+        context.font = '72px monospace';
+        const widthDefault = context.measureText(text).width;
+        context.font = `72px "${fontFamily}", monospace`;
+        const widthFont = context.measureText(text).width;
+        return widthDefault !== widthFont;
+      }
+
+      function applyCalligraphyEffect() {
+        const elements = document.querySelectorAll('.page2-title-bridge, .page2-intro-title');
+        elements.forEach(el => {
+          if (!el.hasAttribute('data-text')) {
+            el.setAttribute('data-text', el.textContent || el.innerText);
+          }
+          el.style.webkitFontSmoothing = 'antialiased';
+          el.style.mozOsxFontSmoothing = 'grayscale';
+          if (isFontAvailable('Long Cang')) {
+            el.style.fontFamily = '"Long Cang", "华文行楷", "STXingkai", "Xingkai SC", serif';
+          } else if (isFontAvailable('华文行楷')) {
+            el.style.fontFamily = '"华文行楷", "STXingkai", "Xingkai SC", "长仿宋", "STFangsong", "FangSong", "仿宋", serif';
+          }
+          el.style.filter = 'url(#brush-effect) drop-shadow(2px 2px 3px rgba(0,0,0,0.2)) drop-shadow(0 0 5px rgba(201,166,107,0.15))';
+        });
+      }
+
+      createBrushEffectFilter();
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyCalligraphyEffect);
+      } else {
+        applyCalligraphyEffect();
+      }
+      document.fonts.ready.then(() => setTimeout(applyCalligraphyEffect, 500));
+    })();
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const link1 = document.createElement('link');
+      link1.href = 'https://fonts.googleapis.cn/css2?family=Long+Cang&display=swap';
+      link1.rel = 'stylesheet';
+      document.head.appendChild(link1);
+      const link2 = document.createElement('link');
+      link2.href = 'https://fonts.googleapis.cn/css2?family=Liu+Jian+Mao+Cao&display=swap';
+      link2.rel = 'stylesheet';
+      document.head.appendChild(link2);
+    });
+  </script>
+</head>
+<body>
+  <button class="bgm-player" id="bgmToggleBtn">
+    <svg class="bgm-icon" id="bgmIcon" viewBox="0 0 24 24">
+      <path id="playIcon" d="M8 5v14l11-7z"/>
+      <path id="pauseIcon" d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" style="display: none;"/>
+    </svg>
+  </button>
+
+  <div class="scroll-container">
+    <!-- ==================== 起始页面 ==================== -->
+    <section class="hero-section" id="hero">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <h1 class="hero-title">横看“山”成岭，侧观“史”成峰</h1>
+        <p class="hero-subtitle">——基于5C模型的庐山自然人文互馈研学课程设计</p>
+      </div>
+      <div class="scroll-arrow dark-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 1: 引言 ==================== -->
+    <section class="page1-section" id="page1">
+      <div class="page1">
+        <div class="page1-stage-left">
+          <div class="page1-collage-wrap">
+            <div class="page1-collage">
+              <img class="page1-img-baodai" src="assets/storyline/ui/bridge5.png" alt="" />
+              <img class="page1-img-xiangfu" src="assets/storyline/ui/bridge6.png" alt="" />
+              <img class="page1-img-guifang" src="assets/storyline/ui/bridge1.png" alt="" />
+              <img class="page1-img-huanyongning" src="assets/storyline/ui/bridge2.png" alt="" />
+              <img class="page1-img-changhong" src="assets/storyline/ui/bridge7.png" alt="" />
+              <img class="page1-img-guangji" src="assets/storyline/ui/bridge4.png" alt="" />
+              <img class="page1-img-huanyongning2" src="assets/storyline/ui/bridge3.png" alt="" />
+              <img class="page1-img-seal1" src="assets/storyline/ui/印章.png" alt="" />
+            </div>
+          </div>
+        </div>
+        <div class="page1-stage-right">
+          <div class="page1-right-strip-text">
+            <p class="page1-desc">
+             从虎背岭的岩层褶皱到锦绣谷的节理迷宫，从飞来石的成因之谜到牯岭镇的百年风云，庐山以她特有的方式将地质传奇与人文故事熔于一炉。
+我们将开启一场为期三天的探索之旅。解码岩石的语言，复原河流的足迹，追寻历史的回响，聆听居民的心声——一起走进这座“人文圣山”，在真实的情境中读懂自然与人的互馈。
+            </p>
+            <h1 class="page1-title-vertical">引言</h1>
+          </div>
+          <img class="page1-img-seal2" src="assets/storyline/ui/印章2.png" alt="" />
+        </div>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 2: Day 1 上午 ==================== -->
+    <section class="page2-section" id="page2">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page2-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page2-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page2-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page2-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page2-intro-content">虎背岭：它不仅是构成庐山独特地貌“五岭四谷”的核心山岭之一，也是一个徒步爱好者的挑战路线。作为一处重要的地质构造，它保存着地球演化的秘密，是地质考察的理想地点，见证了亿万年的地壳运动。
+飞来石：两块巨石上下自然堆叠，造型奇特，像一个安详的“隐者”静卧在如琴湖畔的山坡上，因此也被称为“神龟石”或“冰桌”。地质学家李四光教授曾推测，这是第四纪冰川运动造就的奇观。当地人也因此流传着“飞来石是女娲补天五彩石坠落人间”的美丽传说</div>
+          </div>
+        </div>
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page2-panelBridgeTitle"></h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page2-panelBridgeDesc"></p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 3: Day 1 下午（已修正结构闭合） ==================== -->
+    <section class="page2-section" id="page3">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page3-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page3-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page3-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page3-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page3-intro-content">
+              月照松林是庐山上一处充满古典意境的赏月胜地，位于牯岭镇附近，因紧邻清末诗人陈三立的故居“松门别墅”，曾是文人雅士的聚集之所。这里的松树多为庐山特有，根系深深扎入嶙峋怪石之中，形成“松石共奇”的独特景致，路边巨石上刻有“月照松林”四字。每当月明之夜，皎洁月光穿过松枝洒落一地斑驳，风吹松林传来阵阵涛声，静谧而美好。这里不仅是民间传说的发生地，也是经典电影《庐山恋》的取景之处，因此吸引着许多情侣前来打卡，成为浪漫的象征。
+
+大月山是庐山的第二高峰，主峰海拔1453米，在塑造庐山雄浑地貌中扮演着关键角色。作为地垒式断块山和第四纪冰川作用的典型代表，大月山保存着长达四千米以上的冰川刃脊，完整记录了冰川运动的痕迹。气势磅礴的三叠泉瀑布就发源于此，山中还建有碧波荡漾的大月山水库，为山景增添了一抹灵动。历史上，这条被冰川侵蚀而成的平坦谷地，曾是英国人李德立开发牯岭避暑地的起点，如今山谷中错落着六百三十余栋百年欧美别墅，静静诉说着那段中西交融的往事。
+            </div>
+          </div>
+        </div> <!-- ✅ 关键修正：闭合 page2-stage-main -->
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page3-panelBridgeTitle">Day 1 下午</h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page3-panelBridgeDesc">
+12:00-13:30	牯岭镇餐厅		集体用餐，强调下午安全注意事项
+13:30-15:00	月照松林	植被土壤调查	关卡3 环境佐证：识别针阔混交林群落，开挖浅剖面观察土壤分层，反演古气候环境，为辩论补充论据
+15:00-16:30	大月山	宏观地貌观察	关卡4 宏观视野：登高俯瞰“五岭四谷”岭谷相间格局，观察山地棕壤剖面，整合全天数据定稿地质剖面图
+19:00-21:00	牯岭镇酒店会议室	主题辩论赛	关卡5 证据链辩论赛：正反方围绕“飞来石成因”立论、攻辩、总结，教师点评并科普复合成因的学术观点
+          </p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 4: Day 2 上午 ==================== -->
+    <section class="page2-section" id="page4">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page4-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page4-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page4-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page4-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page4-intro-content">
+              锦绣谷位于庐山花径公园附近，是一条由大林峰与天池山交汇而成的秀丽山谷。这里因第四纪冰川的反复刻切，形成了长约1.5公里的平底陡壁的冰川槽谷。谷中四季繁花似锦，美如锦绣，因而得名。自晋代起，这里便是名僧慧远采撷花卉与草药的去处；北宋文学家王安石也曾在此留下“邂逅五湖乘兴往，相邀锦绣谷中春”的动人诗句。沿着修建于绝壁之上的石阶栈道前行，千岩竞秀，万壑回萦，断崖奇石与缭绕云雾交织，构成了“路盘松顶上，穿云破雾出”的雄奇画卷。谷中著名的天桥、险峰、好运石等景点一字排开，而当地俗语“走走锦绣谷，人生不辛苦；一路走到头，幸福不用愁”也道出了游客穿行其间的愉悦感受。
+
+穿过锦绣谷，便来到了庐山最负盛名的道教洞天——仙人洞。仙人洞系砂崖构成的天然石洞，高约7米、深达14米。洞本因形似手掌而名“佛手岩”，后相传为八仙之一吕洞宾在此修炼得道，遂更名为仙人洞。其入口处的圆形石门上方，镌刻着“仙人洞”三个大字；门内有一巨石形如蟾蜍，石隙中一株苍松傲然挺立，松下石面刻有“纵览云飞”等摩崖石刻。洞内深处，两道泉水滴入天然石窖，这便是千年不竭的“一滴泉”，以其清澈与甘甜而为人称道。1961年，毛泽东同志游览此地，写下了“天生一个仙人洞，无限风光在险峰”的著名诗句，使仙人洞之名更加广为流传，成为来庐山必访的景点。
+            </div>
+          </div>
+        </div>
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page4-panelBridgeTitle">Day 2 上午</h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page4-panelBridgeDesc">八字桥...</p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 5: Day 2 下午 ==================== -->
+    <section class="page2-section" id="page5">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page5-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page5-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page5-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page5-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page5-intro-content">龙首崖位于庐山大天池西南侧，由两块巨石构成，一块直立、一块横卧其上，垂直落差近700米，形似苍龙昂首，故名龙首崖。其崖顶巨石因覆盖着状如龙角的老松，崖下石隙中则扎根有宛如龙须的虬松，再加上崖壁陡峭下临绝壑，构成了龙首崖最经典的画面。这里不仅是观赏云海与日落的绝佳之地，更因明代地理学家徐霞客为探庐山奥秘，曾从崖下牵藤攀援而上的传奇经历，增添了厚重的人文色彩。
+
+与充满险峻之美的龙首崖不同，电站大坝则以其宏伟的结构与深厚的历史底蕴为人称道。这座大坝高32米、长120米、宽12米，1954年始建，次年便建成，是新中国早期兴建的著名水利工程。作为石门涧区域及黄龙潭、乌龙潭、三宝树等景点的地理分界与交通枢纽，它曾是庐山的主要电力来源。大坝上镌刻着郭沫若先生的亲笔题字，它是新中国水利建设历程的“活化石”，同时它也是一位深厚的历史见证者，见证了国家建设的峥嵘岁月。</div>
+          </div>
+        </div>
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page5-panelBridgeTitle">Day 2 下午</h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page5-panelBridgeDesc">宝带桥...</p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 6: Day 3 上午 ==================== -->
+    <section class="page2-section" id="page6">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page6-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page6-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page6-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page6-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page6-intro-content">
+              美庐别墅坐落在庐山牯岭东侧的长冲河畔，始建于1903年，是一座占地约5000平方米、主体建筑900余平方米的英式别墅。1934年，这栋别墅因馈赠成为蒋介石与宋美龄在庐山的居所，蒋介石见庭园清幽、宋美龄名中含“美”，便亲笔题写“美庐”二字，篆刻于院中巨石上。作为国共两党最高领袖都曾居住过的别墅，毛泽东亦多次下榻于此，并曾阻止工作人员凿去“美庐”石刻，留下了“这就是历史”的佳话。如今，别墅内部基本保持原貌，漫步其间，宋美龄的卧室、会客厅以及那架保存至今的德国钢琴等旧物，静静诉说着风云变幻的中国现代史。
+
+庐山诗词博物馆位于庐山风景区的河西路25号附房，其馆舍是一栋建于1923年的瑞典行道会主教别墅，于2019年正式开馆并免费向公众开放。庐山素有“人文圣山”之誉，是中国山水诗的发源地和田园诗的诞生地，历代名家在此留下了16000余首脍炙人口的诗词名篇。馆内常设《山咏——庐山历代诗词陈列》主题展览，依次分为诗词之巅、大山之雄、峰谷之秀、泉瀑之奇等九个章节，以全息手段和多媒体互动形式集中展示，带领观众管中窥豹，领略庐山这座中华诗词宝库的深厚文化内涵。
+            </div>
+          </div>
+        </div>
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page6-panelBridgeTitle">Day 3 上午</h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page6-panelBridgeDesc">赵州桥...</p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToNextSection()">
+        <span class="scroll-arrow-text">向下滚动</span>
+        <div class="scroll-arrow-icon"></div>
+      </div>
+    </section>
+
+    <!-- ==================== Page 7: Day 3 下午 ==================== -->
+    <section class="page2-section" id="page7">
+      <div class="page2">
+        <div class="page2-stage-main">
+          <div class="page2-layer-left-tint" aria-hidden="true"></div>
+          <div class="page2-layer-bg1"><img src="assets/storyline/ui/背景1.png" alt="" /></div>
+          <div class="page2-layer-map"><div id="page7-map"></div></div>
+
+          <div class="page2-bg3-panel-stack">
+            <div class="panel-text-content" id="page7-info-text">加载中...</div>
+          </div>
+
+          <div class="page2-layer-photo-1">
+            <img src="assets/storyline/baodai1.png" alt="" id="page7-photo-1" />
+          </div>
+          <div class="page2-layer-photo-2">
+            <img src="assets/storyline/baodai2.png" alt="" id="page7-photo-2" />
+          </div>
+          <div class="page2-layer-intro-mask">
+            <div class="page2-intro-content" id="page7-intro-content">
+              东谷，庐山老别墅的集中地，主要分布在长冲河两岸的河东路、河西路等地带。这里自1895年由英国传教士李德立开发为避暑地开始，就逐渐成为了权贵名流的云集之所，被誉为“万国建筑博物馆”。现存600余栋老别墅融合了英、美、德等16个国家的风格，掩映在绿树丛中，环境十分幽静。
+              西谷是当地人生活与游客休闲娱乐的中心，也是“云中山城”牯岭镇的所在地。这里聚集了餐馆、民宿、特产店和超市，非常繁华热闹。来庐山必逛的牯岭街就位于此，是获取补给和感受小镇烟火气息的最佳场所。
+            </div>
+          </div>
+        </div>
+        <aside class="page2-sidebar">
+          <h1 class="page2-title-bridge" id="page7-panelBridgeTitle">Day 3 下午</h1>
+          <div class="page2-line-accent"></div>
+          <p class="page2-desc-bridge" id="page7-panelBridgeDesc">卢沟桥...</p>
+        </aside>
+      </div>
+      <div class="scroll-arrow light-theme-arrow" onclick="scrollToTop()">
+        <span class="scroll-arrow-text">回到顶部</span>
+        <div class="scroll-arrow-icon up"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- 内联古桥数据配置 (已从js/storyline-bridges-data.js合并) -->
+  <script>
+    /**
+     * ============================================================================
+     * Storyline 页面桥数据配置文件 (已内联)
+     * ============================================================================
+     *
+     * 包含6座古桥的完整信息，用于 storyline 页面的地图、图表和文本展示
+     */
+    const STORYLINE_BRIDGES = [
+      {
+        id: 1,
+        name: "Day 1 上午",
+        location: "虎背岭 and 飞来石",
+        year: "8：00-12：00",
+        coords: [26.6428, 109.4568],
+        intro: "8：00-9：30	前一天晚到达九江，乘车前往庐山	途中讲解	介绍庐山概况、地质背景、研学安全注意事项，分发研学手册\n9:30-11:00	虎背岭	实地测量、小组分工	关卡1 岩层密码：测量岩层产状（走向、倾向、倾角），区分坚硬石英砂岩与软弱泥质页岩，观察X型节理，初绘地质剖面草图\n11:00-12:00	飞来石	实地观察、取证记录	关卡2 飞来石成因之谜：对比顶盖与底座岩性，观测石块表面痕迹（擦痕/棱角），分正方（冰川派）与反方（崩塌派）搜集支撑证据",
+        photos: ["assets/storyline/guangji1.jpg", "assets/storyline/guangji2.jpg"],
+        waterData: { flow: 120, depth: 8.5, width: 180 }
+      },
+      {
+        id: 2,
+        name: "Day 1 下午",
+        location: "月照松林 and 大月山",
+        year: "12:00-17：30",
+        coords: [27.0933, 110.1160],
+        intro: "12:00-13:30	牯岭镇餐厅		集体用餐，强调下午安全注意事项\n13:30-15:00	月照松林	植被土壤调查	关卡3 环境佐证：识别针阔混交林群落，开挖浅剖面观察土壤分层，反演古气候环境，为辩论补充论据\n15:00-16:30	大月山	宏观地貌观察	关卡4 宏观视野：登高俯瞰“五岭四谷”岭谷相间格局，观察山地棕壤剖面，整合全天数据定稿地质剖面图\n19:00-21:00	牯岭镇酒店会议室	主题辩论赛	关卡5 证据链辩论赛：正反方围绕“飞来石成因”立论、攻辩、总结，教师点评并科普复合成因的学术观点",
+        photos: ["assets/storyline/luoyang1.jpg", "assets/storyline/luoyang2.png"],
+        waterData: { flow: 150, depth: 12.0, width: 250 }
+      },
+      {
+        id: 3,
+        name: "Day 2 上午",
+        location: "锦绣谷 and 仙人洞",
+        year: "8：00-12：00",
+        coords: [28.5577, 106.1389],
+        intro: "8：00-9：30	锦绣谷	实地测量	关卡1 节理侦探：寻找X型节理，测量产状，拍摄节理照片，观察塔柱底部崩塌堆积物\n9:30-11:00	锦绣谷	模拟实验	关卡2 崩塌模拟实验室：搭建岩层模型，设置对照组与实验组（模拟降雨、地震），记录崩塌情况\n11:00-12:00	仙人洞→龙首崖	实地推演	关卡3 袭夺现场推演：识别袭夺弯、风口、断头河，测量风口宽度与高差",
+        photos: ["assets/storyline/bazi1.jpg", "assets/storyline/bazi2.jpg"],
+        waterData: { flow: 30, depth: 3.5, width: 40 }
+      },
+      {
+        id: 4,
+        name: "Day 2 下午",
+        location: "龙首崖 and 电站大坝",
+        year: "12:00-17：30",
+        coords: [30.0532, 108.6658],
+        intro: "12:00-13:30	龙首崖休息区	 	集体用餐，汇总袭夺地貌记录表\n13:30-15:00	龙首崖	手绘推演	关卡4 手绘水系图：绘制“袭夺前—中—后”三阶段水系图，参与拼图挑战赛\n15:00-16:30	电站大坝	创意设计	关卡5 解说牌创意赛：设计“袭夺遗址解说牌”（正面示意图+反面开放性问题），进行互评\n16:30-17:30	返回酒店	休整	整理成果，完善解说牌设计",
+        photos: ["assets/storyline/baodai1.jpg", "assets/storyline/baodai2.jpg"],
+        waterData: { flow: 80, depth: 3.5, width: 60 }
+      },
+      {
+        id: 5,
+        name: "Day 3 上午",
+        location: "美庐 and 庐山诗词博物馆",
+        year: "8：00-12：00",
+        coords: [30.4613, 108.1714],
+        intro: "8：00-11:00	东谷、西谷  观察记录、走访调研	关卡1 探秘牯岭双城，解码空间格局：学生分小组领取调查表，对比东谷与西谷的功能差异：东谷记录“公共/历史”属性，观察美庐等名人故居；西谷记录“居民/商业”属性，走访商户与居民。根据调查结果绘制功能分布图，用不同颜色标注历史保护区与现代商业区\n11:00-12:00	美庐、庐山诗词博物馆等	案例辩论	关卡2 回望百年风云，思辨文明碰撞：分析美庐建筑风格与历史功能，完成调研报告；开展“文化融合 vs.冲突”微论坛",
+        photos: ["assets/storyline/zhaozhou1.jpg", "assets/storyline/zhaozhou2.jpg"],
+        waterData: { flow: 200, depth: 6.0, width: 120 }
+      },
+      {
+        id: 6,
+        name: "Day 3 下午",
+        location: "东谷、西谷居民区",
+        year: "12:00-17：30",
+        coords: [31.7313, 111.4014],
+        intro: "12:00-13:30	牯岭镇餐厅		集体用餐，准备下午访谈提纲\n13:30-14:00	西谷老别墅区	概念引入	专题研究：旅游开发背景下的居民恋地情结（概念引入）： 简要介绍“地方依恋”理论，理解人与地方之间的情感纽带\n14:00-15:30	西谷老别墅区、居民区	调研访谈	专题研究：旅游开发背景下的居民恋地情结（访谈设计）：寻找居住在老别墅区的老居民、别墅管理员或经营家庭旅馆的商户，围绕“您在这里住了多久？”“游客的到来对您的生活有什么影响？”“如果让您搬离老别墅去新城区，您愿意吗？为什么？”等问题进行访谈\n15:30-16:30	指定集合点	专题报告撰写	专题研究：旅游开发背景下的居民恋地情结（专题报告）：基于调研结果，撰写一份关于旅游业对庐山居民生活影响的微型研究报告，分析旅游商业化是否削弱了居民对庐山特有静谧文化的归属感\n16:30-17:30	返回酒店	总结点评	教师总结三天成果，布置后期任务",
+        photos: ["assets/storyline/lugou1.jpg", "assets/storyline/lugou2.jpg"],
+        waterData: { flow: 180, depth: 7.5, width: 150 }
+      }
+    ];
+
+    const STORYLINE_PAGE_BRIDGE_MAP = {
+      'page2': 1,  
+      'page3': 2,  
+      'page4': 3, 
+      'page5': 4,  
+      'page6': 5,  
+      'page7': 6   
+    };
+
+    // 地图连接线路径
+    const STORYLINE_MAP_CONNECTION_PATH = [
+      [26.6428, 109.4568],  
+      [27.0933, 110.1160],  
+      [28.5577, 106.1389],  
+      [30.0532, 108.6658],  
+      [30.4613, 108.1714],  
+      [31.7313, 111.4014]  
+    ];
+
+    // 地图样式配置
+    const STORYLINE_MAP_CONFIG = {
+      center: [32, 110],
+      zoom: 6,
+      zoomControl: false,
+      attributionControl: false,
+      // 自定义地图底图配置 - 纵向长图 800x1600
+      useCustomImage: true,
+      imageUrl: 'assets/storyline-map.jpg',
+      imageBounds: [
+        [22.0, 95.0],   // 西南角 [lat, lng]
+        [42.0, 125.0]   // 东北角 [lat, lng]
+      ],
+      // 保留在线瓦片地图作为备选（当 useCustomImage: false 时启用）
+      tileLayerUrl: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      tileLayerOptions: {
+        maxZoom: 19
+      },
+      polylineOptions: {
+        color: "#b8475c",
+        weight: 2.5,
+        opacity: 0.6,
+        dashArray: "8, 4"
+      }
+    };
+  </script>
+
+  <!-- 主逻辑脚本 -->
+  <script>
+    // ==================== 滚动功能 ====================
+    function scrollToNextSection() {
+      var scrollContainer = document.querySelector('.scroll-container');
+      var sections = scrollContainer.querySelectorAll(':scope > section');
+      var currentScroll = scrollContainer.scrollTop;
+      var windowHeight = window.innerHeight || document.documentElement.clientHeight;
+      var currentSectionIndex = 0;
+      sections.forEach(function (section, index) {
+        if (currentScroll >= section.offsetTop - windowHeight / 2) {
+          currentSectionIndex = index;
+        }
+      });
+      var nextSection = sections[currentSectionIndex + 1];
+      if (nextSection) {
+        nextSection.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function scrollToTop() {
+      document.querySelector('.scroll-container').scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 地图和面板更新 ====================
+    var maps = { page2: null, page3: null, page4: null, page5: null, page6: null, page7: null };
+    var charts = { page2: null, page3: null, page4: null, page5: null, page6: null, page7: null };
+    var pageVisibility = {};
+
+    function invalidateMapSize(mapId) {
+      var map = maps[mapId];
+      if (!map) return;
+      requestAnimationFrame(function() {
+        map.invalidateSize();
+        requestAnimationFrame(function() { map.invalidateSize(); });
+      });
+    }
+
+    function invalidateAllMapsSize() {
+      for (var page in maps) invalidateMapSize(page);
+    }
+
+    function invalidateVisibleMaps() {
+      var scrollContainer = document.querySelector('.scroll-container');
+      if (!scrollContainer) return;
+      var containerTop = scrollContainer.getBoundingClientRect().top;
+      var containerHeight = scrollContainer.clientHeight;
+      for (var i = 2; i <= 7; i++) {
+        var pageId = 'page' + i;
+        var section = document.getElementById(pageId);
+        if (!section || !maps[pageId]) continue;
+        var sectionTop = section.getBoundingClientRect().top - containerTop;
+        if (sectionTop > -containerHeight / 2 && sectionTop < containerHeight * 1.5) {
+          if (!pageVisibility[pageId]) {
+            invalidateMapSize(pageId);
+            pageVisibility[pageId] = true;
+          }
+        } else {
+          pageVisibility[pageId] = false;
+        }
+      }
+    }
+
+    function updateSidePanel(bridge) {
+      var pageNum = bridge.id + 1;
+      var titleEl = document.getElementById("page" + pageNum + "-panelBridgeTitle");
+      var descEl = document.getElementById("page" + pageNum + "-panelBridgeDesc");
+      if (titleEl && bridge.name) titleEl.textContent = bridge.name;
+      if (descEl) {
+        descEl.textContent = bridge.intro ? bridge.intro : (bridge.structure + "\n\n" + bridge.design);
+      }
+    }
+
+    function scrollToBridgePage(bridgeId) {
+      var targetPageId = 'page' + (bridgeId + 1);
+      var targetSection = document.getElementById(targetPageId);
+      var scrollContainer = document.querySelector('.scroll-container');
+      if (!targetSection || !scrollContainer) return;
+      var top = scrollContainer.scrollTop + targetSection.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top;
+      scrollContainer.scrollTo({ top: top, behavior: 'smooth' });
+    }
+
+    function initMapForPage(mapId, centerBridgeId, currentBridgeId) {
+      var mapContainer = document.getElementById(mapId);
+      if (!mapContainer) return null;
+      var map = L.map(mapId, {
+        center: STORYLINE_MAP_CONFIG.center,
+        zoom: STORYLINE_MAP_CONFIG.zoom,
+        zoomControl: STORYLINE_MAP_CONFIG.zoomControl,
+        attributionControl: STORYLINE_MAP_CONFIG.attributionControl
+      });
+      if (STORYLINE_MAP_CONFIG.useCustomImage) {
+        L.imageOverlay(STORYLINE_MAP_CONFIG.imageUrl, STORYLINE_MAP_CONFIG.imageBounds, { opacity: 1, interactive: false }).addTo(map);
+      } else {
+        L.tileLayer(STORYLINE_MAP_CONFIG.tileLayerUrl, STORYLINE_MAP_CONFIG.tileLayerOptions).addTo(map);
+      }
+      L.polyline(STORYLINE_MAP_CONNECTION_PATH, STORYLINE_MAP_CONFIG.polylineOptions).addTo(map);
+      STORYLINE_BRIDGES.forEach(function (bridge) {
+        var isCurrent = bridge.id === currentBridgeId;
+        var markerIcon = L.divIcon({
+          className: "page2-custom-marker-container",
+          html: '<div class="page2-custom-marker ' + (isCurrent ? 'active' : '') + '" data-bridge-id="' + bridge.id + '"></div>',
+          iconSize: isCurrent ? [32, 32] : [22, 22],
+          iconAnchor: isCurrent ? [16, 16] : [11, 11]
+        });
+        var marker = L.marker(bridge.coords, { icon: markerIcon }).addTo(map);
+        marker.bindTooltip("<strong>" + bridge.name + "</strong><br>" + bridge.location + "<br><small>" + bridge.year + "</small>", {
+          direction: 'top', offset: [0, -10], className: 'page2-custom-tooltip', opacity: 1
+        });
+        marker.on("click", function (e) {
+          L.DomEvent.stopPropagation(e);
+          scrollToBridgePage(bridge.id);
+        });
+        if (isCurrent) {
+          var pulseIcon = L.divIcon({
+            className: "page2-pulse-container",
+            html: '<div class="page2-pulse-effect"></div>',
+            iconSize: [60, 60], iconAnchor: [30, 30]
+          });
+          L.marker(bridge.coords, { icon: pulseIcon, interactive: false }).addTo(map);
+        }
+      });
+      return map;
+    }
+
+    function initAllMaps() {
+      for (var i = 2; i <= 7; i++) {
+        maps['page' + i] = initMapForPage('page' + i + '-map', i, i - 1);
+      }
+    }
+
+    function setupIntersectionObserver() {
+      var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          var pageId = entry.target.id;
+          if (entry.isIntersecting) {
+            setTimeout(function() { invalidateMapSize(pageId); }, 100);
+          }
+        });
+      }, { root: document.querySelector('.scroll-container'), threshold: 0.1 });
+      for (var i = 2; i <= 7; i++) {
+        var el = document.getElementById('page' + i);
+        if (el) observer.observe(el);
+      }
+    }
+
+    // ==================== 初始化 ====================
+    document.addEventListener("DOMContentLoaded", function () {
+      initAllMaps();
+
+      if (typeof STORYLINE_BRIDGES !== 'undefined') {
+        STORYLINE_BRIDGES.forEach(function (bridge) {
+          updateSidePanel(bridge);
+
+          var pageId = null;
+          for (var key in STORYLINE_PAGE_BRIDGE_MAP) {
+            if (STORYLINE_PAGE_BRIDGE_MAP[key] === bridge.id) {
+              pageId = key;
+              break;
+            }
+          }
+
+          if (pageId) {
+            // 基本信息
+            var introEl = document.getElementById(pageId + '-intro-content');
+            if (introEl && bridge.basicInfo) {
+              introEl.textContent = bridge.basicInfo;
+            }
+
+            // 文字面板 (替代原图表)
+            var infoTextEl = document.getElementById(pageId + '-info-text');
+            if (infoTextEl && bridge.intro) {
+              infoTextEl.textContent = bridge.intro;
+            }
+
+            // 照片
+            if (bridge.photos && bridge.photos.length >= 2) {
+              var p1 = document.getElementById(pageId + '-photo-1');
+              var p2 = document.getElementById(pageId + '-photo-2');
+              if (p1 && bridge.photos[0]) {
+                p1.src = bridge.photos[0];
+                p1.alt = bridge.name;
+              }
+              if (p2 && bridge.photos[1]) {
+                p2.src = bridge.photos[1];
+                p2.alt = bridge.name;
+              }
+            }
+          }
+        });
+      }
+
+      setupIntersectionObserver();
+      setTimeout(invalidateAllMapsSize, 100);
+      setTimeout(invalidateAllMapsSize, 300);
+
+      var scrollContainer = document.querySelector('.scroll-container');
+      if (scrollContainer) {
+        var scrollTimeout;
+        scrollContainer.addEventListener('scroll', function() {
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(function() {
+            invalidateVisibleMaps();
+          }, 50);
+        });
+      }
+    });
+
+    window.addEventListener("resize", function () {
+      invalidateAllMapsSize();
+    });
+
+    // ========== 全屏图片查看器 ==========
+    const fullscreenOverlay = document.createElement('div');
+    fullscreenOverlay.className = 'image-fullscreen-overlay';
+    fullscreenOverlay.innerHTML = `
+      <button class="fullscreen-close-btn" aria-label="关闭">✕</button>
+      <img src="" alt="全屏图片" />
+      <div class="fullscreen-hint">点击关闭 ESC 键退出</div>
+    `;
+    document.body.appendChild(fullscreenOverlay);
+
+    const fullscreenImg = fullscreenOverlay.querySelector('img');
+    const closeBtn = fullscreenOverlay.querySelector('.fullscreen-close-btn');
+
+    function openFullscreen(imgElement) {
+      fullscreenImg.src = imgElement.src;
+      fullscreenImg.alt = imgElement.alt || '图片';
+      fullscreenOverlay.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeFullscreen() {
+      fullscreenOverlay.classList.remove('active');
+      document.body.style.overflow = '';
+      setTimeout(() => { fullscreenImg.src = ''; }, 400);
+    }
+
+    const allPhotos = document.querySelectorAll('[id^="page"][id$="-photo-1"], [id^="page"][id$="-photo-2"]');
+    allPhotos.forEach(img => {
+      img.addEventListener('click', function(e) {
+        e.stopPropagation();
+        openFullscreen(this);
+      });
+    });
+
+    closeBtn.addEventListener('click', closeFullscreen);
+    fullscreenOverlay.addEventListener('click', function(e) {
+      if (e.target === fullscreenOverlay || e.target === fullscreenImg) {
+        closeFullscreen();
+      }
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape' && fullscreenOverlay.classList.contains('active')) {
+        closeFullscreen();
+      }
+    });
+
+    // ========== BGM ==========
+    (function initBGM() {
+      if (typeof BGMManager === 'undefined') {
+        console.error('[BGM] BGMManager 未加载');
+        return;
+      }
+      BGMManager.init({
+        audioId: 'bgmAudio',
+        buttonId: 'bgmToggleBtn',
+        iconId: 'bgmIcon',
+        autoPlayOnFirstVisit: false,
+        autoPlayOnPageSwitch: true,
+        defaultVolume: 0.7
+      });
+    })();
+  </script>
+</body>
+</html>
